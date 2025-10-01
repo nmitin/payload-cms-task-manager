@@ -1,7 +1,7 @@
 "use client";
 import { useState, ChangeEvent, FormEvent } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
+// import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import {
@@ -116,7 +116,7 @@ function TargetConfigFields({ value, onChange, onRemove }: {
   );
 }
 
-export default function AddUpdateForm({ user, onSuccess }: AddUpdateFormProps) {
+export default function AddUpdateForm({ onSuccess }: AddUpdateFormProps) {
   const [form, setForm] = useState<FormState>({
     title: '',
     desiredDate: '',
@@ -178,7 +178,7 @@ export default function AddUpdateForm({ user, onSuccess }: AddUpdateFormProps) {
         const data = await res.json();
         setError(data?.errors?.[0]?.message || 'Ошибка отправки');
       }
-    } catch (err) {
+    } catch {
       setError('Ошибка сети или сервера');
     } finally {
       setLoading(false);

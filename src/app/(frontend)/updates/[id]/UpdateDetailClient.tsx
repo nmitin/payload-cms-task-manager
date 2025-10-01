@@ -11,7 +11,7 @@ interface UpdateDetailClientProps {
   update: ConfigUpdate;
 }
 
-export default function UpdateDetailClient({ user, update }: UpdateDetailClientProps) {
+export default function UpdateDetailClient({ update }: UpdateDetailClientProps) {
   return (
     <div className="max-w-4xl mx-auto py-10 px-4">
       {/* Навигация */}

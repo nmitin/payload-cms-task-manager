@@ -39,7 +39,7 @@ export default async function UpdateDetailPage({ params }: UpdateDetailPageProps
         <UpdateDetailClient user={user} update={update as ConfigUpdate} />
       </Suspense>
     );
-  } catch (error) {
+  } catch {
     notFound();
   }
 }
