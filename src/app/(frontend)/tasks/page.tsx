@@ -8,13 +8,14 @@ import PageClient from './page.client'
 import { TasksArchive } from '@/components/TasksArchive'
 import { getMeUser } from '@/utilities/getMeUser'
 import { Button } from '@/components/ui/button'
+import { LimitSelector } from '@/components/LimitSelector'
 
 export const dynamic = 'force-dynamic'
 
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>
+  searchParams: Promise<{ page?: string; limit?: string }>
 }) {
   try {
     // Получаем текущего пользователя, если нет - редирект на страницу входа
@@ -23,9 +24,9 @@ export default async function Page({
     // })
     // console.log('Параметры: ' + userParam.user.name);
     // Если мы здесь, значит пользователь аутентифицирован
-    const { page: pageParam } = await searchParams
+    const { page: pageParam, limit: limitParam } = await searchParams
     const page = Math.max(1, Math.min(parseInt(pageParam || '1', 10), Number.MAX_SAFE_INTEGER))
-    const limit = 12
+    const limit = Math.max(1, Math.min(parseInt(limitParam || '12', 10), 100))
     const payload = await getPayload({ config: configPromise })
 
     // Получаем задачи с увеличенной глубиной и всеми необходимыми полями
@@ -57,24 +58,35 @@ export default async function Page({
       <div className="pt-24 pb-24">
         <PageClient />
         <div className="container mb-8">
-          <div className="prose dark:prose-invert max-w-none">
-            <h1 className="text-primary">Список задач</h1>
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div className="prose dark:prose-invert">
+              <h1 className="text-primary mb-0">Список задач</h1>
+            </div>
+            <LimitSelector currentLimit={limit} />
           </div>
         </div>
 
         <TasksArchive tasks={tasks.docs} />
-        <div className="container mt-8 flex justify-center gap-2">
-          <Button variant="outline" disabled={currentPage <= 1} asChild>
-            <a href={`/tasks?page=${currentPage - 1}`}>Предыдущая</a>
-          </Button>
-          {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-            <Button key={p} variant={p === currentPage ? 'default' : 'outline'} asChild>
-              <a href={`/tasks?page=${p}`}>{p}</a>
-            </Button>
-          ))}
-          <Button variant="outline" disabled={currentPage >= totalPages} asChild>
-            <a href={`/tasks?page=${currentPage + 1}`}>Следующая</a>
-          </Button>
+        <div className="container mt-8">
+          <div className="flex flex-col items-center gap-4">
+            <div className="text-sm text-muted-foreground">
+              Показано {(currentPage - 1) * limit + 1}-
+              {Math.min(currentPage * limit, tasks.totalDocs)} из {tasks.totalDocs} задач
+            </div>
+            <div className="flex justify-center gap-2 flex-wrap">
+              <Button variant="outline" disabled={currentPage <= 1} asChild>
+                <a href={`/tasks?page=${currentPage - 1}&limit=${limit}`}>Предыдущая</a>
+              </Button>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+                <Button key={p} variant={p === currentPage ? 'default' : 'outline'} asChild>
+                  <a href={`/tasks?page=${p}&limit=${limit}`}>{p}</a>
+                </Button>
+              ))}
+              <Button variant="outline" disabled={currentPage >= totalPages} asChild>
+                <a href={`/tasks?page=${currentPage + 1}&limit=${limit}`}>Следующая</a>
+              </Button>
+            </div>
+          </div>
         </div>
       </div>
     )
