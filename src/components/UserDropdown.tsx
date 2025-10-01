@@ -20,9 +20,9 @@ type UserDropdownProps = {
   role: string
 }
 
-const UserDropdown: React.FC<UserDropdownProps> = ({ name, role }: UserDropdownProps) => {
+const UserDropdown: React.FC<UserDropdownProps> = ({ name }: UserDropdownProps) => {
   const router = useRouter()
-  const [loading, setLoading] = useState(false)
+  const [_loading, setLoading] = useState(false)
 
   const handleLogout = async () => {
     setLoading(true)

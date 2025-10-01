@@ -35,7 +35,6 @@ import {
   Filter,
   X,
   ArrowUpDown,
-  Calendar,
   User as UserIcon,
   Tag,
 } from 'lucide-react'
@@ -256,6 +255,7 @@ export const TasksArchive: React.FC<{
     }, 500)
 
     return () => clearTimeout(timeoutId)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchQuery])
 
   // Сброс всех фильтров
@@ -273,7 +273,7 @@ export const TasksArchive: React.FC<{
 
   // Применение сортировки (фильтрация происходит на сервере)
   useEffect(() => {
-    let result = [...initialTasks]
+    const result = [...initialTasks]
 
     // Применяем только сортировку, т.к. фильтрация уже на сервере
     result.sort((a, b) => {
@@ -440,7 +440,7 @@ export const TasksArchive: React.FC<{
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel>Фильтр по исполнителям</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              {uniqueAssignees.map((assignee: any) => (
+              {uniqueAssignees.map((assignee) => (
                 <DropdownMenuItem
                   key={assignee.id}
                   onClick={() => toggleAssigneeFilter(assignee.id)}
@@ -483,7 +483,7 @@ export const TasksArchive: React.FC<{
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel>Фильтр по категориям</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              {uniqueCategories.map((category: any) => (
+              {uniqueCategories.map((category) => (
                 <DropdownMenuItem
                   key={category.id}
                   onClick={() => toggleCategoryFilter(category.id)}

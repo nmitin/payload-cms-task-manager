@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from 'react'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
 import type { Task } from '@/payload-types'
 import { Badge } from '@/components/ui/badge'
@@ -67,7 +66,7 @@ export const TaskStatusChanger: React.FC<TaskStatusChangerProps> = ({
                         throw new Error('Не удалось получить информацию о коллекции')
                     }
 
-                    const data = await response.json()
+                    await response.json()
 
                     // Получаем метаданные коллекции, включая опции поля status
                     // Это может требовать дополнительного API-запроса в зависимости от настроек Payload
@@ -80,11 +79,11 @@ export const TaskStatusChanger: React.FC<TaskStatusChangerProps> = ({
                     const metaData = await metaResponse.json()
 
                     // Находим поле status в схеме
-                    const statusField = metaData.fields.find((field: any) => field.name === 'status')
+                    const statusField = metaData.fields.find((field: { name: string }) => field.name === 'status')
 
                     if (statusField && Array.isArray(statusField.options)) {
                         // Преобразуем опции в нужный формат с добавлением классов для цветов
-                        const options = statusField.options.map((opt: any) => ({
+                        const options = statusField.options.map((opt: { label: string; value: string }) => ({
                             label: opt.label,
                             value: opt.value,
                             className: statusColors[opt.value as keyof typeof statusColors] || statusColors.default
