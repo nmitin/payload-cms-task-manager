@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 50">
+  <!-- Task Manager Icon -->
+  <g transform="translate(5, 5)">
+    <circle cx="20" cy="20" r="18" fill="none" stroke="#3b82f6" stroke-width="2" />
+    <path d="M10 20L16 26L30 12" fill="none" stroke="#3b82f6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M2 20H6" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" />
+    <path d="M34 20H38" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" />
+    <path d="M20 2V6" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" />
+    <path d="M20 34V38" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" />
+  </g>
+  
+  <!-- Domain Name -->
+  <g transform="translate(50, 30)">
+    <!-- NewBP -->
+    <text font-family="Arial, sans-serif" font-size="24" font-weight="700" fill="#3b82f6">
+      NewBP
+    </text>
+    <!-- .ru -->
+    <text font-family="Arial, sans-serif" font-size="24" font-weight="700" fill="#6b7280" x="87">
+      .ru
+    </text>
+  </g>
+</svg>
