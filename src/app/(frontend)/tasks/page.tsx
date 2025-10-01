@@ -134,16 +134,24 @@ export default async function Page({
     const totalPages = Math.ceil(tasks.totalDocs / limit)
     const currentPage = Math.min(page, totalPages || 1)
 
-    // Получаем все задачи для фильтров (без лимита)
+    // Получаем все задачи для фильтров (без лимита, только нужные поля)
     const allTasks = await payload.find({
       collection: 'tasks',
       depth: 2,
       limit: 1000,
       overrideAccess: true,
       select: {
+        id: true,
         status: true,
         assignedTo: true,
         categories: true,
+        title: true,
+        slug: true,
+        description: true,
+        updatedAt: true,
+        createdAt: true,
+        dueDate: true,
+        comments: true,
       },
     })
 
