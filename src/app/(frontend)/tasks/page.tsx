@@ -3,7 +3,7 @@ import { PageRange } from '@/components/PageRange'
 import { Pagination } from '@/components/Pagination'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
-import React from 'react'
+import React, { Suspense } from 'react'
 import PageClient from './page.client'
 import { TasksArchive } from '@/components/TasksArchive'
 import { getMeUser } from '@/utilities/getMeUser'
@@ -175,12 +175,14 @@ export default async function Page({
           </div>
         </div>
 
-        <TasksArchive
-          tasks={tasks.docs}
-          allTasks={allTasks.docs}
-          currentFilters={currentFilters}
-          currentLimit={limit}
-        />
+        <Suspense fallback={<div className="container">Загрузка...</div>}>
+          <TasksArchive
+            tasks={tasks.docs}
+            allTasks={allTasks.docs}
+            currentFilters={currentFilters}
+            currentLimit={limit}
+          />
+        </Suspense>
         <div className="container mt-8">
           <div className="flex flex-col items-center gap-4">
             <div className="text-sm text-muted-foreground">

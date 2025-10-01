@@ -5,11 +5,11 @@ import { Pagination } from '@/components/Pagination'
 import { TasksArchive } from '@/components/TasksArchive'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
-import React from 'react'
+import React, { Suspense } from 'react'
 import PageClient from './page.client'
 import { notFound } from 'next/navigation'
 
-export const revalidate = 600
+export const dynamic = 'force-dynamic'
 
 type Args = {
   params: Promise<{
@@ -67,12 +67,14 @@ export default async function Page({ params: paramsPromise }: Args) {
         />
       </div>
 
-      <TasksArchive
-        tasks={tasks.docs}
-        allTasks={allTasks.docs}
-        currentFilters={currentFilters}
-        currentLimit={12}
-      />
+      <Suspense fallback={<div className="container">Загрузка...</div>}>
+        <TasksArchive
+          tasks={tasks.docs}
+          allTasks={allTasks.docs}
+          currentFilters={currentFilters}
+          currentLimit={12}
+        />
+      </Suspense>
 
       <div className="container">
         {tasks?.page && tasks?.totalPages > 1 && (
