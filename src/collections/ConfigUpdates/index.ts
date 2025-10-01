@@ -1,5 +1,4 @@
 import type { CollectionConfig, Access, PayloadRequest } from 'payload';
-import type { ConfigUpdate } from '@/payload-types';
 
 export const ConfigUpdates: CollectionConfig = {
   slug: 'config-updates',
@@ -107,13 +106,13 @@ export const ConfigUpdates: CollectionConfig = {
       name: 'resultNote',
       type: 'textarea',
       label: 'Примечания по результатам внесения',
-      admin: { condition: (data: ConfigUpdate) => data?.status && data.status !== 'new' },
+      admin: { condition: (data) => data?.status && data.status !== 'new' },
     },
     {
       name: 'actualDate',
       type: 'date',
       label: 'Дата фактического внесения',
-      admin: { condition: (data: ConfigUpdate) => data?.status === 'done' },
+      admin: { condition: (data) => data?.status === 'done' },
     },
     {
       name: 'attachments',

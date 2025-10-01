@@ -1,4 +1,4 @@
-import { createLocalReq, getPayload } from 'payload'
+import { getPayload } from 'payload'
 
 import config from '@payload-config'
 import { headers } from 'next/headers'
