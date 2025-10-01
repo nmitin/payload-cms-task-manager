@@ -1,4 +1,5 @@
-import type { CollectionConfig, Access } from 'payload';
+import type { CollectionConfig, Access, PayloadRequest } from 'payload';
+import type { ConfigUpdate } from '@/payload-types';
 
 export const ConfigUpdates: CollectionConfig = {
   slug: 'config-updates',
@@ -28,7 +29,7 @@ export const ConfigUpdates: CollectionConfig = {
       name: 'author',
       type: 'relationship',
       relationTo: 'users',
-      defaultValue: ({ user }: { user: any }) => user?.id,
+      defaultValue: ({ user }: { user: PayloadRequest['user'] }) => user?.id,
       admin: { readOnly: true },
       label: 'Автор изменений',
     },
@@ -106,13 +107,13 @@ export const ConfigUpdates: CollectionConfig = {
       name: 'resultNote',
       type: 'textarea',
       label: 'Примечания по результатам внесения',
-      admin: { condition: (data: any) => data?.status && data.status !== 'new' },
+      admin: { condition: (data: ConfigUpdate) => data?.status && data.status !== 'new' },
     },
     {
       name: 'actualDate',
       type: 'date',
       label: 'Дата фактического внесения',
-      admin: { condition: (data: any) => data?.status === 'done' },
+      admin: { condition: (data: ConfigUpdate) => data?.status === 'done' },
     },
     {
       name: 'attachments',
