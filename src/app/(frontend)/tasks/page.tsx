@@ -1,12 +1,9 @@
 import type { Metadata } from 'next/types'
-import { PageRange } from '@/components/PageRange'
-import { Pagination } from '@/components/Pagination'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import React, { Suspense } from 'react'
 import PageClient from './page.client'
 import { TasksArchive } from '@/components/TasksArchive'
-import { getMeUser } from '@/utilities/getMeUser'
 import { Button } from '@/components/ui/button'
 import { LimitSelector } from '@/components/LimitSelector'
 import { cookies } from 'next/headers'
@@ -66,6 +63,7 @@ export default async function Page({
     const payload = await getPayload({ config: configPromise })
 
     // Строим where условие для фильтрации
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const where: any = {}
 
     // Фильтр по поиску (title)

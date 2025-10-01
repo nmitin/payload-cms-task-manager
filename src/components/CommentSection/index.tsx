@@ -25,7 +25,6 @@ interface CommentSectionProps {
 
 export const CommentSection: React.FC<CommentSectionProps> = ({
   taskId,
-  taskSlug,
   initialComments,
   currentUser,
 }) => {

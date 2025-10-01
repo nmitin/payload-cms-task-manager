@@ -18,7 +18,7 @@ const Navbar: React.FC = () => {
         const res = await fetch('/api/users/me', { credentials: 'include' })
         const data = await res.json()
         setUser(data.user ?? null)
-      } catch (e) {
+      } catch {
         setUser(null)
       }
     }

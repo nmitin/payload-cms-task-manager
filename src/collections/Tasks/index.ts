@@ -31,7 +31,7 @@ export const Tasks: CollectionConfig = {
   access: {
     create: isAdmin, // Только админы могут создавать
     read: authenticated, // Любой аутентифицированный пользователь может читать
-    update: ({ req, id }) => {
+    update: ({ req }) => {
       if (!req.user) return false
       // Админы могут обновлять любые задачи
       if (['admin', 'developer'].includes(req.user?.role || '')) return true

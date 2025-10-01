@@ -6,7 +6,6 @@ import { draftMode } from 'next/headers'
 import React, { cache } from 'react'
 import RichText from '@/components/RichText'
 import type { Task, User } from '@/payload-types'
-import { generateMeta } from '@/utilities/generateMeta'
 import PageClient from './page.client'
 import { LivePreviewListener } from '@/components/LivePreviewListener'
 import { formatDateTime } from '@/utilities/formatDateTime'
@@ -42,24 +41,6 @@ type Args = {
   params: Promise<{
     slug?: string
   }>
-}
-
-// Функция для отображения статуса задачи
-const getStatusBadge = (status: Task['status']) => {
-  switch (status) {
-    case 'new':
-      return <Badge className="bg-blue-500 hover:bg-blue-600">Новая</Badge>
-    case 'in_progress':
-      return <Badge className="bg-amber-500 hover:bg-amber-600">В работе</Badge>
-    case 'paused':
-      return <Badge className="bg-orange-500 hover:bg-orange-600">Остановлена</Badge>
-    case 'cancelled':
-      return <Badge className="bg-red-500 hover:bg-red-600">Отменена</Badge>
-    case 'completed':
-      return <Badge className="bg-green-500 hover:bg-green-600">Завершена</Badge>
-    default:
-      return <Badge>{status}</Badge>
-  }
 }
 
 // Функция для форматирования имени исполнителя

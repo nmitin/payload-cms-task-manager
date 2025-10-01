@@ -11,7 +11,7 @@ import './index.scss'
 const baseClass = 'admin-bar'
 
 export const AdminBar: React.FC = () => {
-  const [user, setUser] = useState<PayloadMeUser | null>(null)
+  const [_user, setUser] = useState<PayloadMeUser | null>(null)
   const [show, setShow] = useState(false)
 
   useEffect(() => {
