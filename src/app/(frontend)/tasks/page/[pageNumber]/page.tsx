@@ -33,6 +33,22 @@ export default async function Page({ params: paramsPromise }: Args) {
     overrideAccess: true,
   })
 
+  // Получаем все задачи для фильтров (без лимита)
+  const allTasks = await payload.find({
+    collection: 'tasks',
+    depth: 2,
+    limit: 1000,
+    overrideAccess: true,
+  })
+
+  // Пустые фильтры для старого роута
+  const currentFilters = {
+    search: '',
+    status: [],
+    assignedTo: [],
+    categories: [],
+  }
+
   return (
     <div className="pt-24 pb-24">
       <PageClient />
@@ -51,7 +67,12 @@ export default async function Page({ params: paramsPromise }: Args) {
         />
       </div>
 
-      <TasksArchive tasks={tasks.docs} />
+      <TasksArchive
+        tasks={tasks.docs}
+        allTasks={allTasks.docs}
+        currentFilters={currentFilters}
+        currentLimit={12}
+      />
 
       <div className="container">
         {tasks?.page && tasks?.totalPages > 1 && (
