@@ -9,13 +9,21 @@ import { TasksArchive } from '@/components/TasksArchive'
 import { getMeUser } from '@/utilities/getMeUser'
 import { Button } from '@/components/ui/button'
 import { LimitSelector } from '@/components/LimitSelector'
+import { cookies } from 'next/headers'
 
 export const dynamic = 'force-dynamic'
 
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; limit?: string }>
+  searchParams: Promise<{
+    page?: string
+    limit?: string
+    search?: string
+    status?: string
+    assignedTo?: string
+    categories?: string
+  }>
 }) {
   try {
     // Получаем текущего пользователя, если нет - редирект на страницу входа
@@ -24,10 +32,81 @@ export default async function Page({
     // })
     // console.log('Параметры: ' + userParam.user.name);
     // Если мы здесь, значит пользователь аутентифицирован
-    const { page: pageParam, limit: limitParam } = await searchParams
+
+    // Читаем сохраненные настройки из cookies
+    const cookieStore = await cookies()
+    const preferencesCookie = cookieStore.get('taskPreferences')
+    let savedPreferences = { limit: 12, status: [], assignedTo: [], categories: [] }
+
+    if (preferencesCookie) {
+      try {
+        savedPreferences = JSON.parse(decodeURIComponent(preferencesCookie.value))
+      } catch (e) {
+        console.error('Error parsing preferences cookie:', e)
+      }
+    }
+
+    const {
+      page: pageParam,
+      limit: limitParam,
+      search,
+      status,
+      assignedTo,
+      categories,
+    } = await searchParams
+
     const page = Math.max(1, Math.min(parseInt(pageParam || '1', 10), Number.MAX_SAFE_INTEGER))
-    const limit = Math.max(1, Math.min(parseInt(limitParam || '12', 10), 100))
+
+    // Используем limit из URL, если есть, иначе из cookies, иначе по умолчанию
+    const limit = Math.max(
+      1,
+      Math.min(parseInt(limitParam || savedPreferences.limit.toString() || '12', 10), 100),
+    )
+
     const payload = await getPayload({ config: configPromise })
+
+    // Строим where условие для фильтрации
+    const where: any = {}
+
+    // Фильтр по поиску (title)
+    if (search && search.trim()) {
+      where.title = {
+        contains: search.trim(),
+      }
+    }
+
+    // Фильтр по статусу (из URL или из cookies)
+    const statusFilter = status || (savedPreferences.status.length > 0 ? savedPreferences.status.join(',') : '')
+    if (statusFilter) {
+      const statuses = statusFilter.split(',').filter(Boolean)
+      if (statuses.length > 0) {
+        where.status = {
+          in: statuses,
+        }
+      }
+    }
+
+    // Фильтр по исполнителям (из URL или из cookies)
+    const assignedToFilter = assignedTo || (savedPreferences.assignedTo.length > 0 ? savedPreferences.assignedTo.join(',') : '')
+    if (assignedToFilter) {
+      const assigneeIds = assignedToFilter.split(',').filter(Boolean).map(Number)
+      if (assigneeIds.length > 0) {
+        where.assignedTo = {
+          in: assigneeIds,
+        }
+      }
+    }
+
+    // Фильтр по категориям (из URL или из cookies)
+    const categoriesFilter = categories || (savedPreferences.categories.length > 0 ? savedPreferences.categories.join(',') : '')
+    if (categoriesFilter) {
+      const categoryIds = categoriesFilter.split(',').filter(Boolean).map(Number)
+      if (categoryIds.length > 0) {
+        where.categories = {
+          in: categoryIds,
+        }
+      }
+    }
 
     // Получаем задачи с увеличенной глубиной и всеми необходимыми полями
     const tasks = await payload.find({
@@ -35,6 +114,7 @@ export default async function Page({
       depth: 2,
       limit,
       page,
+      where,
       overrideAccess: true,
       select: {
         id: true,
@@ -54,6 +134,27 @@ export default async function Page({
     const totalPages = Math.ceil(tasks.totalDocs / limit)
     const currentPage = Math.min(page, totalPages || 1)
 
+    // Получаем все задачи для фильтров (без лимита)
+    const allTasks = await payload.find({
+      collection: 'tasks',
+      depth: 2,
+      limit: 1000,
+      overrideAccess: true,
+      select: {
+        status: true,
+        assignedTo: true,
+        categories: true,
+      },
+    })
+
+    // Формируем текущие фильтры для передачи в компонент (из URL или из cookies)
+    const currentFilters = {
+      search: search || '',
+      status: status ? status.split(',').filter(Boolean) : savedPreferences.status,
+      assignedTo: assignedTo ? assignedTo.split(',').filter(Boolean).map(Number) : savedPreferences.assignedTo,
+      categories: categories ? categories.split(',').filter(Boolean).map(Number) : savedPreferences.categories,
+    }
+
     return (
       <div className="pt-24 pb-24">
         <PageClient />
@@ -66,7 +167,12 @@ export default async function Page({
           </div>
         </div>
 
-        <TasksArchive tasks={tasks.docs} />
+        <TasksArchive
+          tasks={tasks.docs}
+          allTasks={allTasks.docs}
+          currentFilters={currentFilters}
+          currentLimit={limit}
+        />
         <div className="container mt-8">
           <div className="flex flex-col items-center gap-4">
             <div className="text-sm text-muted-foreground">

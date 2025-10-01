@@ -4,6 +4,8 @@ import { cn } from '@/utilities/ui'
 import React, { useState, useEffect } from 'react'
 import { Category, Task, User } from '@/payload-types'
 import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { saveTaskPreferences } from '@/utilities/taskPreferences'
 import {
   Table,
   TableBody,
@@ -44,6 +46,7 @@ type SortDirection = 'asc' | 'desc'
 
 // Тип для фильтров
 interface Filters {
+  search: string
   status: string[]
   assignedTo: number[]
   categories: number[]
@@ -94,29 +97,33 @@ const getCommentCount = (task: Task) => {
   return task.comments.length
 }
 
-export const TasksArchive: React.FC<{ tasks: Task[] }> = ({ tasks: initialTasks }) => {
-  // Состояние для отфильтрованных задач
+export const TasksArchive: React.FC<{
+  tasks: Task[]
+  allTasks: Task[]
+  currentFilters: Filters
+  currentLimit: number
+}> = ({ tasks: initialTasks, allTasks, currentFilters, currentLimit }) => {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+
+  // Состояние для отфильтрованных задач (только для клиентской сортировки)
   const [filteredTasks, setFilteredTasks] = useState<Task[]>(initialTasks)
 
-  // Состояние для поиска
-  const [searchQuery, setSearchQuery] = useState('')
+  // Состояние для поиска (синхронизировано с URL)
+  const [searchQuery, setSearchQuery] = useState(currentFilters.search)
 
   // Состояние для сортировки
   const [sortField, setSortField] = useState<SortField>('id')
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc')
 
-  // Состояние для фильтров
-  const [filters, setFilters] = useState<Filters>({
-    status: [],
-    assignedTo: [],
-    categories: [],
-  })
+  // Состояние для фильтров (синхронизировано с URL)
+  const [filters, setFilters] = useState<Filters>(currentFilters)
 
-  // Получаем уникальные значения для фильтров
-  const uniqueStatuses = Array.from(new Set(initialTasks.map((task) => task.status)))
+  // Получаем уникальные значения для фильтров из ВСЕХ задач
+  const uniqueStatuses = Array.from(new Set(allTasks.map((task) => task.status)))
 
   // Исправленное получение уникальных исполнителей (по ID)
-  const uniqueAssignees = initialTasks
+  const uniqueAssignees = allTasks
     .flatMap((task) => task.assignedTo)
     .filter((user): user is User => typeof user === 'object' && user !== null && 'id' in user)
     .reduce<Array<{ id: number; name: string }>>((unique, user) => {
@@ -132,7 +139,7 @@ export const TasksArchive: React.FC<{ tasks: Task[] }> = ({ tasks: initialTasks 
     }, [])
 
   // Исправленное получение уникальных категорий (по ID)
-  const uniqueCategories = initialTasks
+  const uniqueCategories = allTasks
     .flatMap((task) => task.categories)
     .filter((cat): cat is Category => typeof cat === 'object' && cat !== null && 'id' in cat)
     .reduce<Array<{ id: number; title: string }>>((unique, cat) => {
@@ -146,6 +153,52 @@ export const TasksArchive: React.FC<{ tasks: Task[] }> = ({ tasks: initialTasks 
       }
       return unique
     }, [])
+
+  // Функция для обновления URL параметров
+  const updateURLParams = (newFilters: Filters) => {
+    const params = new URLSearchParams(searchParams.toString())
+
+    // Обновляем параметры
+    if (newFilters.search) {
+      params.set('search', newFilters.search)
+    } else {
+      params.delete('search')
+    }
+
+    if (newFilters.status.length > 0) {
+      params.set('status', newFilters.status.join(','))
+    } else {
+      params.delete('status')
+    }
+
+    if (newFilters.assignedTo.length > 0) {
+      params.set('assignedTo', newFilters.assignedTo.join(','))
+    } else {
+      params.delete('assignedTo')
+    }
+
+    if (newFilters.categories.length > 0) {
+      params.set('categories', newFilters.categories.join(','))
+    } else {
+      params.delete('categories')
+    }
+
+    // Сбрасываем на первую страницу при изменении фильтров
+    params.set('page', '1')
+
+    // Сохраняем текущий лимит
+    params.set('limit', currentLimit.toString())
+
+    // Сохраняем настройки в cookies (без поиска)
+    saveTaskPreferences({
+      status: newFilters.status,
+      assignedTo: newFilters.assignedTo,
+      categories: newFilters.categories,
+    })
+
+    // Обновляем URL
+    router.push(`/tasks?${params.toString()}`)
+  }
 
   // Обработка сортировки
   const handleSort = (field: SortField) => {
@@ -161,150 +214,68 @@ export const TasksArchive: React.FC<{ tasks: Task[] }> = ({ tasks: initialTasks 
 
   // Обработка фильтрации по статусу
   const toggleStatusFilter = (status: string) => {
-    setFilters((prev) => {
-      const newStatuses = prev.status.includes(status)
-        ? prev.status.filter((s) => s !== status)
-        : [...prev.status, status]
+    const newStatuses = filters.status.includes(status)
+      ? filters.status.filter((s) => s !== status)
+      : [...filters.status, status]
 
-      return { ...prev, status: newStatuses }
-    })
+    const newFilters = { ...filters, status: newStatuses }
+    setFilters(newFilters)
+    updateURLParams(newFilters)
   }
 
   // Обработка фильтрации по исполнителю
   const toggleAssigneeFilter = (id: number) => {
-    setFilters((prev) => {
-      const newAssignees = prev.assignedTo.includes(id)
-        ? prev.assignedTo.filter((a) => a !== id)
-        : [...prev.assignedTo, id]
+    const newAssignees = filters.assignedTo.includes(id)
+      ? filters.assignedTo.filter((a) => a !== id)
+      : [...filters.assignedTo, id]
 
-      return { ...prev, assignedTo: newAssignees }
-    })
+    const newFilters = { ...filters, assignedTo: newAssignees }
+    setFilters(newFilters)
+    updateURLParams(newFilters)
   }
 
   // Обработка фильтрации по категории
   const toggleCategoryFilter = (id: number) => {
-    setFilters((prev) => {
-      const newCategories = prev.categories.includes(id)
-        ? prev.categories.filter((c) => c !== id)
-        : [...prev.categories, id]
+    const newCategories = filters.categories.includes(id)
+      ? filters.categories.filter((c) => c !== id)
+      : [...filters.categories, id]
 
-      return { ...prev, categories: newCategories }
-    })
+    const newFilters = { ...filters, categories: newCategories }
+    setFilters(newFilters)
+    updateURLParams(newFilters)
   }
+
+  // Debounce для поиска
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      if (searchQuery !== filters.search) {
+        const newFilters = { ...filters, search: searchQuery }
+        setFilters(newFilters)
+        updateURLParams(newFilters)
+      }
+    }, 500)
+
+    return () => clearTimeout(timeoutId)
+  }, [searchQuery])
 
   // Сброс всех фильтров
   const resetFilters = () => {
-    setFilters({
+    const emptyFilters: Filters = {
+      search: '',
       status: [],
       assignedTo: [],
       categories: [],
-    })
+    }
+    setFilters(emptyFilters)
     setSearchQuery('')
+    updateURLParams(emptyFilters)
   }
 
-  // Применение фильтров и сортировки
+  // Применение сортировки (фильтрация происходит на сервере)
   useEffect(() => {
     let result = [...initialTasks]
 
-    // Применяем поиск
-    if (searchQuery) {
-      const query = searchQuery.toLowerCase()
-      result = result.filter((task) => {
-        // Проверяем название задачи (всегда строка)
-        const titleMatch = task.title.toLowerCase().includes(query)
-
-        // По умолчанию описание не совпадает
-        let descriptionMatch = false
-
-        // Не пытаемся искать в описании, если поиск уже нашел совпадение в названии
-        if (!titleMatch && task.description) {
-          // Безопасное извлечение текста из Rich Text формата
-          try {
-            // Преобразуем описание в строку для поиска
-            let descriptionText = ''
-
-            if (typeof task.description === 'string') {
-              // Если описание уже строка
-              descriptionText = task.description
-            } else if (task.description && typeof task.description === 'object') {
-              // Если описание - объект Rich Text
-              const richTextRoot = task.description.root
-              if (richTextRoot && richTextRoot.children && Array.isArray(richTextRoot.children)) {
-                // Объединяем текст из всех дочерних элементов
-                descriptionText = richTextRoot.children
-                  .map((child) => {
-                    if (
-                      child &&
-                      typeof child === 'object' &&
-                      'text' in child &&
-                      typeof child.text === 'string'
-                    ) {
-                      return child.text
-                    }
-                    if (
-                      child &&
-                      typeof child === 'object' &&
-                      'children' in child &&
-                      Array.isArray(child.children)
-                    ) {
-                      return child.children
-                        .map((grandchild) =>
-                          grandchild &&
-                            typeof grandchild === 'object' &&
-                            'text' in grandchild &&
-                            typeof grandchild.text === 'string'
-                            ? grandchild.text
-                            : '',
-                        )
-                        .join(' ')
-                    }
-                    return ''
-                  })
-                  .join(' ')
-              }
-            }
-
-            // Проверяем совпадение в тексте описания
-            if (descriptionText) {
-              descriptionMatch = descriptionText.toLowerCase().includes(query)
-            }
-          } catch (e) {
-            // Игнорируем ошибки извлечения текста
-            console.error('Error extracting text from description:', e)
-          }
-        }
-
-        // Возвращаем true, если есть совпадение в названии или описании
-        return titleMatch || descriptionMatch
-      })
-    }
-
-    // Применяем фильтры по статусу
-    if (filters.status.length > 0) {
-      result = result.filter((task) => filters.status.includes(task.status))
-    }
-
-    // Применяем фильтры по исполнителям
-    if (filters.assignedTo.length > 0) {
-      result = result.filter((task) =>
-        task.assignedTo.some((user) => {
-          const userId = typeof user === 'object' ? user.id : user
-          return filters.assignedTo.includes(Number(userId))
-        }),
-      )
-    }
-
-    // Применяем фильтры по категориям
-    if (filters.categories.length > 0) {
-      result = result.filter((task) =>
-        task.categories.some((cat) => {
-          const catId = typeof cat === 'object' ? cat.id : cat
-          return filters.categories.includes(Number(catId))
-        }),
-      )
-    }
-
-    // Применяем сортировку
+    // Применяем только сортировку, т.к. фильтрация уже на сервере
     result.sort((a, b) => {
       let valueA, valueB
 
@@ -361,7 +332,7 @@ export const TasksArchive: React.FC<{ tasks: Task[] }> = ({ tasks: initialTasks 
     })
 
     setFilteredTasks(result)
-  }, [initialTasks, searchQuery, sortField, sortDirection, filters])
+  }, [initialTasks, sortField, sortDirection])
 
   // Отображение иконки сортировки
   const renderSortIcon = (field: SortField) => {

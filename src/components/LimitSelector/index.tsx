@@ -1,6 +1,7 @@
 'use client'
 
 import { useRouter, useSearchParams } from 'next/navigation'
+import { saveTaskPreferences } from '@/utilities/taskPreferences'
 
 interface LimitSelectorProps {
   currentLimit: number
@@ -14,6 +15,10 @@ export function LimitSelector({ currentLimit }: LimitSelectorProps) {
     const params = new URLSearchParams(searchParams.toString())
     params.set('limit', newLimit)
     params.set('page', '1') // Reset to first page when changing limit
+
+    // Сохраняем в cookies
+    saveTaskPreferences({ limit: parseInt(newLimit, 10) })
+
     router.push(`/tasks?${params.toString()}`)
   }
 
